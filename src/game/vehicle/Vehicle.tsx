@@ -235,7 +235,7 @@ export function PlayerVehicle({ def, paint, customization, quality, active, paus
           </group>
         ))}
         {/* hero light: keeps the car readable against the night city */}
-        <pointLight position={[0.2, 2.6, 0.9]} color="#c3dcff" intensity={22} distance={6.5} decay={2} />
+        <pointLight position={[0.35, 3.6, 1.5]} color="#b9d4ff" intensity={9} distance={9} decay={2} />
         {customization.underglow && quality.shadows && (
           <pointLight position={[0, -0.35, 0]} color={customization.underglowColor} intensity={9} distance={7} decay={2} />
         )}
