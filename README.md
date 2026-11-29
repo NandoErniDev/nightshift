@@ -4,8 +4,6 @@ A browser 3D open-city night driving game. Handcrafted procedural city, real rig
 
 **Live:** https://nightshift.naerdev.ch
 
-![Nightshift](shots/03-driving.png)
-
 ## What is it
 
 You drive a car through a rain-slick neon city at night: wide avenues, narrow side streets, intersections with working traffic lights, a tunnel, a cable-stayed bridge, two multi-storey car parks, skyscrapers, residential blocks, an industrial strip, a stadium, a monorail and a ferris wheel. Traffic follows the road graph and obeys signals, pedestrians walk the block perimeters, the clock rolls through the night and rain comes and goes.
