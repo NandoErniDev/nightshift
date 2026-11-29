@@ -107,12 +107,14 @@ export function cityMaterials(): CityMaterials {
     }),
     metal: new THREE.MeshStandardMaterial({ color: '#2a3140', roughness: 0.45, metalness: 0.85 }),
     railing: new THREE.MeshStandardMaterial({ color: '#39414f', roughness: 0.55, metalness: 0.7 }),
+    // Paint used to be near-white with a strong emissive, so a crosswalk seen at a
+    // shallow angle read as a solid pale slab in the middle of the road.
     laneWhite: new THREE.MeshStandardMaterial({
-      color: '#c9d4e2',
-      roughness: 0.45,
-      metalness: 0.2,
-      emissive: new THREE.Color('#6c7a8e'),
-      emissiveIntensity: 0.35,
+      color: '#94a3b8',
+      roughness: 0.6,
+      metalness: 0.12,
+      emissive: new THREE.Color('#4a5566'),
+      emissiveIntensity: 0.18,
     }),
     laneYellow: new THREE.MeshStandardMaterial({
       color: '#e2b03c',

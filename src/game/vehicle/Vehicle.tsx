@@ -29,6 +29,7 @@ export function PlayerVehicle({ def, paint, customization, quality, active, paus
   const spinRefs = useRef<(THREE.Group | null)[]>([])
   const { world, rapier } = useRapier()
   const simRef = useRef<VehicleSim | null>(null)
+  const stuckRef = useRef(0)
   const { camera, scene } = useThree()
   const wheelStyle = WHEEL_STYLES.find((w) => w.id === customization.wheelStyle) ?? WHEEL_STYLES[0]
 
@@ -117,7 +118,13 @@ export function PlayerVehicle({ def, paint, customization, quality, active, paus
 
     void dt
     void input
-    if (sim.needsRecovery) {
+    // A car pinned against a kerb or wall with the throttle down cannot free itself;
+    // hand it back to the player instead of leaving the run dead.
+    if (active && !paused && controls.throttle > 0.5 && sim.speed < 0.7) stuckRef.current += dt
+    else stuckRef.current = 0
+
+    if (sim.needsRecovery || stuckRef.current > 3.5) {
+      stuckRef.current = 0
       const t = body.translation()
       const snap = snapToRoad(t.x, t.z)
       sim.reset(new THREE.Vector3(snap.x, 1.35, snap.z), snap.heading)
@@ -132,7 +139,8 @@ export function PlayerVehicle({ def, paint, customization, quality, active, paus
       const spinGroup = spinRefs.current[i]
       if (steerGroup) {
         steerGroup.position.y = w.local.y - w.suspLength
-        steerGroup.rotation.y = w.steer
+        // positive sim steer is a right-hand turn = negative yaw rotation
+        steerGroup.rotation.y = -w.steer
       }
       if (spinGroup) spinGroup.rotation.x = w.spin
     }
@@ -235,7 +243,7 @@ export function PlayerVehicle({ def, paint, customization, quality, active, paus
           </group>
         ))}
         {/* hero light: keeps the car readable against the night city */}
-        <pointLight position={[0.35, 3.6, 1.5]} color="#b9d4ff" intensity={9} distance={9} decay={2} />
+        <pointLight position={[0.35, 4.2, 1.5]} color="#b9d4ff" intensity={7.5} distance={11} decay={2} />
         {customization.underglow && quality.shadows && (
           <pointLight position={[0, -0.35, 0]} color={customization.underglowColor} intensity={9} distance={7} decay={2} />
         )}

@@ -471,11 +471,15 @@ export function buildCityLayout(): CityLayout {
       art: i % 3,
     })
   }
-  // nudge billboards onto open avenue fronts
+  // Billboards stand on the sidewalk flank of an avenue and face across it. They used
+  // to sit on the avenue centreline, which planted a mast in the middle of the spawn view
+  // and in the driving line of every run. Mid-block z values keep them off the crossings.
+  const BILLBOARD_Z = [-300, -180, -60, 60, 180, 300, -420, 420]
   billboards.forEach((bb, i) => {
-    bb.x = i % 2 === 0 ? 0 : 240
-    bb.z = -400 + i * 105
-    bb.rot = i % 2 === 0 ? 0 : Math.PI / 2
+    const side = i % 2 === 0 ? -1 : 1
+    bb.x = side * (CITY.avenueWidth / 2 + CITY.sidewalk * 0.55)
+    bb.z = BILLBOARD_Z[i % BILLBOARD_Z.length]
+    bb.rot = side > 0 ? -Math.PI / 2 : Math.PI / 2
   })
 
   /* ----- garages ------------------------------------------------------ */

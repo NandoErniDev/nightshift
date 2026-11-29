@@ -45,21 +45,27 @@ export const ROUTES: Record<ModeId, Gate[]> = {
   ],
   drift: [],
   speed: [
-    { x: 0, z: 0, dir: NORTH, radius: 20, target: 140 },
-    { x: 0, z: -240, dir: EAST, radius: 18, target: 150 },
-    { x: -480, z: -240, dir: SOUTH, radius: 20, target: 170 },
+    // Traps sit on the long straights the city actually provides. The first one used to
+    // stand 92 m from the start line demanding 140 km/h, which no car can reach from a
+    // standing start — the run was unfinishable.
+    { x: 0, z: -240, dir: NORTH, radius: 22, target: 110 },
+    { x: 0, z: -360, dir: NORTH, radius: 22, target: 130 },
+    { x: 0, z: -480, dir: NORTH, radius: 22, target: 145 },
   ],
 }
 
 export const RULES: Record<ModeId, { laps: number; limit: number; countdown: number; label: string }> = {
   free: { laps: 0, limit: 0, countdown: 1.6, label: 'FREE DRIVE' },
   time: { laps: 3, limit: 0, countdown: 3.4, label: 'TIME TRIAL' },
-  checkpoint: { laps: 0, limit: 150, countdown: 3.4, label: 'CHECKPOINT RUN' },
+  checkpoint: { laps: 0, limit: 210, countdown: 3.4, label: 'CHECKPOINT RUN' },
   drift: { laps: 0, limit: 100, countdown: 3.4, label: 'DRIFT CHALLENGE' },
   speed: { laps: 0, limit: 0, countdown: 3.4, label: 'SPEED CHALLENGE' },
 }
 
 export type Phase = 'idle' | 'countdown' | 'running' | 'finished'
+
+/** Drift Challenge clears at this score at the end of the 100 s run. */
+export const DRIFT_GOAL = 5000
 
 export const session = {
   mode: 'free' as ModeId,
@@ -185,16 +191,17 @@ function buildResult(): SessionResult {
     xp = Math.round(credits * 0.6)
     lines.push({ label: '__time', value: String(session.timer.toFixed(2)) })
   } else if (mode === 'drift') {
-    title = session.score > 12000 ? 'SLIDE KING' : 'DRIFT SETTLED'
+    title = session.score > DRIFT_GOAL * 2 ? 'SLIDE KING' : 'DRIFT SETTLED'
     primary = `${drift.toLocaleString()}`
     primaryLabel = 'DRIFT POINTS'
     secondary = `${session.combo.toFixed(1)}×`
     secondaryLabel = 'LAST COMBO'
-    credits = Math.round(drift / 6) + (drift > 12000 ? 900 : 200)
+    credits = Math.round(drift / 6) + (drift > DRIFT_GOAL * 2 ? 900 : 200)
     xp = Math.round(credits * 0.65)
   } else if (mode === 'speed') {
     title = session.success ? 'SPEED RUN CLEAR' : 'SPEED CHALLENGE'
-    primary = `${session.speeds.length}/${session.gates.length}`
+    // speeds[] is a rolling sample of the whole run, not the trap count
+    primary = `${Math.min(session.gateIndex, session.gates.length)}/${session.gates.length}`
     primaryLabel = 'TRAPS CLEARED'
     secondary = `${Math.round(kmh)} KM/H`
     secondaryLabel = 'TOP SPEED'
@@ -259,7 +266,7 @@ export function updateSession(dt: number, paused: boolean) {
 
   const rules = RULES[session.mode]
 
-  if (rules.limit > 0) {
+  if (rules.limit > 0 && session.mode !== 'drift') {
     const remaining = Math.max(0, rules.limit - session.timer)
     if (remaining <= 0) {
       finish(false)
@@ -343,7 +350,7 @@ export function updateSession(dt: number, paused: boolean) {
     telemetry.driftScore = session.score
     telemetry.driftCombo = session.combo
     if (rules.limit > 0 && session.timer >= rules.limit) {
-      session.success = session.score > 12000
+      session.success = session.score >= DRIFT_GOAL
       finish(session.success)
       return
     }

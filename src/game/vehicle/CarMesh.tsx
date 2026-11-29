@@ -195,7 +195,7 @@ export function CarMesh({
   const wheelZ = def.wheelBase / 2
   const bodyBottom = -def.height * 0.3
 
-  const { lowerGeo, cabinGeo, paintMat, glassMat, trimMat, roofGeo } = useMemo(() => {
+  const { lowerGeo, cabinGeo, paintMat, glassMat, trimMat, roofMat, roofGeo } = useMemo(() => {
     const lower = prof.lower.map(([z, y]) => [z * zScale, y * yScale * 1.15] as Pt)
     const archR = wheelRadius + 0.045
     const shape = archShape(lower, [
@@ -223,21 +223,34 @@ export function CarMesh({
       metalness: 0.62,
       roughness: 0.24,
       clearcoat: 1,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 1.5,
+      clearcoatRoughness: 0.14,
+      envMapIntensity: 1.15,
       reflectivity: 0.9,
     })
+    // The rear window used to read as a flat white slab: a mirror-smooth surface with a
+    // 2.4x environment map blows out under the car's hero light at night.
     const glassMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#050a12'),
-      metalness: 0.55,
-      roughness: 0.06,
+      color: new THREE.Color('#070c14'),
+      metalness: 0.35,
+      roughness: 0.24,
       transparent: true,
-      opacity: Math.max(0.32, Math.min(0.94, tint)),
-      envMapIntensity: 2.4,
-      clearcoat: 1,
+      opacity: Math.max(0.42, Math.min(0.92, tint)),
+      envMapIntensity: 0.7,
+      clearcoat: 0.4,
+      clearcoatRoughness: 0.3,
     })
     const trimMat = new THREE.MeshStandardMaterial({ color: '#0b0e13', roughness: 0.55, metalness: 0.65 })
-    return { lowerGeo, cabinGeo, paintMat, glassMat, trimMat, roofGeo }
+    // The roof panel is a flat horizontal surface right under the car's hero light; in body
+    // paint it caught the highlight and read as a pale slab stuck to the rear of the car.
+    const roofMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#0a0f17'),
+      metalness: 0.65,
+      roughness: 0.38,
+      clearcoat: 0.5,
+      clearcoatRoughness: 0.35,
+      envMapIntensity: 0.7,
+    })
+    return { lowerGeo, cabinGeo, paintMat, glassMat, trimMat, roofMat, roofGeo }
   }, [def, paint, tint, wheelRadius, wheelZ, zScale, yScale, prof])
 
   const underglowMap = useMemo(() => getGlowMap(), [])
@@ -250,10 +263,6 @@ export function CarMesh({
     () => new THREE.MeshBasicMaterial({ color: '#ff2418', toneMapped: false }),
     [],
   )
-  const glowMat = useMemo(
-    () => new THREE.MeshBasicMaterial({ color: '#cfe9ff', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
-    [],
-  )
 
   const wheelXs = [-(def.wheelTrack / 2) * 0.94, (def.wheelTrack / 2) * 0.94]
   const wheelZs = [-wheelZ, wheelZ]
@@ -263,7 +272,7 @@ export function CarMesh({
       <group position={[0, bodyBottom, 0]}>
       <mesh geometry={lowerGeo} material={paintMat} castShadow receiveShadow />
       <mesh geometry={cabinGeo} material={glassMat} castShadow />
-      <mesh geometry={roofGeo} material={paintMat} />
+      <mesh geometry={roofGeo} material={roofMat} />
 
       {/* skirts / splitter / diffuser */}
       <mesh position={[0, 0.09, -halfL + 0.12]}>
@@ -296,9 +305,7 @@ export function CarMesh({
             <boxGeometry args={[0.44, 0.11, 0.09]} />
             <primitive object={headMat} attach="material" />
           </mesh>
-          <sprite scale={[1.2, 1.2, 1]} position={[0, 0, -0.1]}>
-            <primitive object={glowMat} attach="material" />
-          </sprite>
+
         </group>
       ))}
 

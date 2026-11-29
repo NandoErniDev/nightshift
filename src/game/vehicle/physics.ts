@@ -162,9 +162,6 @@ export class VehicleSim {
     let contacts = 0
     let totalLoad = 0
 
-    const forwardSteerDir = this.tmp.copy(this.fwd)
-    if (Math.abs(this.steer) > 0.0001) forwardSteerDir.applyAxisAngle(this.up, -this.steer)
-
     for (const wheel of this.wheels) {
       wheel.steer = wheel.front ? this.steer : 0
       this.anchor.copy(wheel.local).applyQuaternion(this.q).add(this.pos)
@@ -201,9 +198,12 @@ export class VehicleSim {
       spring = clamp(spring, 0, def.suspensionStiffness * 0.6)
       totalLoad += spring
 
-      // contact-plane wheel basis
-      const wheelForward = this.tmp2.copy(forwardSteerDir)
-      if (wheel.front) wheelForward.applyAxisAngle(this.normal, wheel.steer * 0.9)
+      // Contact-plane wheel basis. Only the front wheels steer, and a right-hand turn
+      // is a negative rotation about the car's up axis. Previously the steer angle was
+      // applied to the body direction *and* again to the front wheels, leaving the rear
+      // wheels steered the wrong way — which inverted the yaw response (D turned left).
+      const wheelForward = this.tmp2.copy(this.fwd)
+      if (wheel.front) wheelForward.applyAxisAngle(this.up, -wheel.steer)
       this.wf.copy(wheelForward)
       this.wf.addScaledVector(this.normal, -this.wf.dot(this.normal))
       if (this.wf.lengthSq() < 1e-5) this.wf.copy(this.fwd)
@@ -232,7 +232,9 @@ export class VehicleSim {
       fLong = clamp(fLong, -mu * load, mu * load)
 
       const maxLat = Math.sqrt(Math.max(0, mu * mu * load * load - fLong * fLong))
-      let fLat = -vLat * load * (wheel.front ? 2.15 : 1.95)
+      // Front axle slightly softer than the rear so the car understeers at the limit
+      // instead of swapping ends — it used to rotate ~100°/s at 30 km/h.
+      let fLat = -vLat * load * (wheel.front ? 1.35 : 1.75)
       if (input.handbrake && !wheel.front) fLat *= 0.3
       fLat = clamp(fLat, -maxLat, maxLat)
       totalSlip += Math.abs(vLat)
